@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/results_background"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/results_header_gradient">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/attendanceToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:navigationIcon="@drawable/ic_back_circle"
+            android:title="Mark Attendance"
+            app:titleCentered="true"
+            app:titleTextColor="@color/surface" />
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/attendanceScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingStart="11dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="11dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:id="@+id/attendanceContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="14dp" />
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/saveAttendance"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="12dp"
+        android:enabled="false"
+        android:text="Save Attendance"
+        android:textSize="16sp"
+        android:background="@drawable/results_button_gradient"
+        app:backgroundTint="@null"
+        app:cornerRadius="18dp"
+        app:icon="@drawable/ic_save"
+        app:iconGravity="textStart" />
+</LinearLayout>

@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+local.properties
+**/build/
+node_modules/
+firestore-debug.log
+firebase-debug.log
+storage-debug.log
+ui-debug.log

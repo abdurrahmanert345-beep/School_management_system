@@ -1,0 +1,56 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SchoolManagement">
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.classes.CreateClassActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.classes.ClassWorkspaceActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.attendance.TeacherAttendanceMarkingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.attendance.StudentAttendanceHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.assignments.AssignmentSubmissionsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.assignments.TeacherSubmissionDetailsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.assignments.CreateAssignmentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.announcements.CreateAnnouncementActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.assignments.StudentAssignmentDetailsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.announcements.StudentAnnouncementDetailsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.marks.TeacherResultEditorActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.auth.AuthActivity"
+            android:exported="true"
+            android:theme="@style/Theme.SchoolManagement.Launch"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

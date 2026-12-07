@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/results_background"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/results_header_gradient">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/resultEditorToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:navigationIcon="?attr/homeAsUpIndicator"
+            android:title="Create Class Result"
+            app:navigationIconTint="@color/surface"
+            app:titleCentered="true"
+            app:titleTextColor="@color/surface" />
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="17dp"
+            android:contentDescription="Class result"
+            android:src="@drawable/ic_trophy" />
+    </FrameLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingStart="10dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:id="@+id/resultEditorContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="16dp" />
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/publishResultButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="12dp"
+        android:enabled="false"
+        android:text="Save Result"
+        android:textSize="16sp"
+        app:backgroundTint="@null"
+        app:cornerRadius="18dp"
+        app:icon="@drawable/ic_save"
+        app:iconGravity="textStart"
+        android:background="@drawable/results_button_gradient" />
+</LinearLayout>

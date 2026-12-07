@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.SchoolManagement.Launch" parent="Theme.SchoolManagement">
+        <item name="android:windowBackground">@drawable/splash_window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_classes</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/secondary</item>
+    </style>
+</resources>

@@ -1,0 +1,408 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validImage(image) {
+      return image is string
+        && image.size() <= 450000
+        && image.matches('^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$');
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isTeacher() {
+      return signedIn() && profile().role == 'teacher'
+        && profile().accountStatus == 'active';
+    }
+
+    function isStudent() {
+      return signedIn() && profile().role == 'student'
+        && profile().accountStatus == 'active';
+    }
+
+    function ownsClass(classId) {
+      return isTeacher()
+        && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId
+          == request.auth.uid;
+    }
+
+    function isMember(classId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/class_members/$(request.auth.uid + '_' + classId));
+    }
+
+    function activeClassStudent(userId, classId) {
+      let member = get(
+        /databases/$(database)/documents/class_members/$(userId + '_' + classId)
+      );
+      return member.data.membershipStatus == 'active';
+    }
+
+    function canReadClassRecord(classId) {
+      return ownsClass(classId) || isMember(classId);
+    }
+
+    function assignmentOpen(assignmentId) {
+      let assignment = get(/databases/$(database)/documents/assignments/$(assignmentId)).data;
+      return assignment.keys().hasAny(['dueAt'])
+        && assignment.dueAt is timestamp
+        && request.time <= assignment.dueAt;
+    }
+
+    match /teacher_signup_codes/{code} {
+      allow get: if resource.data.keys().hasOnly(['active'])
+        && resource.data.active == true;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /teacher_claims/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.inviteCode is string
+        && get(/databases/$(database)/documents/teacher_signup_codes/$(request.resource.data.inviteCode))
+          .data.active == true;
+      allow read, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.role in ['student', 'teacher']
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.email == request.auth.token.email
+        && (!('profileImageUrl' in request.resource.data)
+          || validImage(request.resource.data.profileImageUrl))
+        && (request.resource.data.role == 'student'
+          || getAfter(/databases/$(database)/documents/teacher_claims/$(userId))
+            .data.userId == request.auth.uid);
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.accountStatus == resource.data.accountStatus
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['fullName', 'profileImageUrl', 'updatedAt'])
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['profileImageUrl'])
+          || validImage(request.resource.data.profileImageUrl));
+      allow delete: if false;
+    }
+
+    match /classes/{classId} {
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.classId == classId
+        && request.resource.data.status == 'active'
+        && (!('classImageBase64' in request.resource.data)
+          || validImage(request.resource.data.classImageBase64));
+      allow get, list: if signedIn()
+        && resource.data.teacherId == request.auth.uid;
+      allow get: if isMember(classId);
+      allow update: if ownsClass(classId)
+        && request.resource.data.teacherId == resource.data.teacherId
+        && request.resource.data.classCode == resource.data.classCode
+        && request.resource.data.classId == resource.data.classId
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['classImageBase64'])
+          || validImage(request.resource.data.classImageBase64));
+      allow delete: if false;
+    }
+
+    match /class_codes/{code} {
+      allow get: if isStudent();
+      allow list: if false;
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/classes/$(request.resource.data.classId))
+          .data.teacherId == request.auth.uid;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.teacherId == resource.data.teacherId;
+      allow delete: if false;
+    }
+
+    match /class_members/{membershipId} {
+      allow create: if isStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.membershipStatus == 'active'
+        && membershipId == request.auth.uid + '_' + request.resource.data.classId
+        && get(/databases/$(database)/documents/classes/$(request.resource.data.classId))
+          .data.status == 'active'
+        && get(/databases/$(database)/documents/class_codes/$(request.resource.data.joinCode))
+          .data.classId == request.resource.data.classId
+        && (!('studentProfileImageBase64' in request.resource.data)
+          || validImage(request.resource.data.studentProfileImageBase64));
+      allow get, list: if signedIn()
+        && (resource.data.studentId == request.auth.uid
+          || ownsClass(resource.data.classId));
+      allow update: if (ownsClass(resource.data.classId)
+          && request.resource.data.classId == resource.data.classId
+          && request.resource.data.studentId == resource.data.studentId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['rollNumber']))
+        || (isStudent()
+          && request.auth.uid == resource.data.studentId
+          && request.resource.data.classId == resource.data.classId
+          && request.resource.data.studentId == resource.data.studentId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['studentProfileImageBase64'])
+          && 'studentProfileImageBase64' in request.resource.data
+          && validImage(request.resource.data.studentProfileImageBase64));
+      allow delete: if signedIn()
+        && (resource.data.studentId == request.auth.uid
+          || ownsClass(resource.data.classId));
+    }
+
+    match /announcements/{recordId} {
+      allow read: if canReadClassRecord(resource.data.classId);
+      allow create: if ownsClass(request.resource.data.classId)
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.announcementId == recordId;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.teacherId == resource.data.teacherId;
+      allow delete: if ownsClass(resource.data.classId);
+    }
+
+    match /assignments/{recordId} {
+      allow read: if canReadClassRecord(resource.data.classId);
+      allow create: if ownsClass(request.resource.data.classId)
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.assignmentId == recordId
+        && request.resource.data.dueAt is timestamp
+        && request.resource.data.dueAt > request.time;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.teacherId == resource.data.teacherId
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['dueAt'])
+          || request.resource.data.dueAt is timestamp);
+      allow delete: if ownsClass(resource.data.classId);
+    }
+
+    match /submissions/{recordId} {
+      allow create: if isStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && isMember(request.resource.data.classId)
+        && get(/databases/$(database)/documents/assignments/$(request.resource.data.assignmentId))
+          .data.classId == request.resource.data.classId
+        && assignmentOpen(request.resource.data.assignmentId)
+        && recordId == request.auth.uid + '_' + request.resource.data.assignmentId
+        && request.resource.data.submissionStatus == 'submitted';
+      allow get: if signedIn()
+        && (recordId.matches('^' + request.auth.uid + '_.*')
+          || resource.data.studentId == request.auth.uid
+          || ownsClass(resource.data.classId));
+      allow list: if signedIn()
+        && (resource.data.studentId == request.auth.uid
+          || ownsClass(resource.data.classId));
+      allow update: if isStudent()
+        && resource.data.studentId == request.auth.uid
+        && isMember(resource.data.classId)
+        && assignmentOpen(request.resource.data.assignmentId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.assignmentId == resource.data.assignmentId
+        && request.resource.data.studentId == resource.data.studentId
+        && resource.data.submissionStatus in ['submitted', 'returned']
+        && request.resource.data.submissionStatus == 'submitted'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['answerText', 'submittedAt', 'submissionStatus', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /attendance_sessions/{sessionId} {
+      allow read: if ownsClass(resource.data.classId)
+        || (isStudent() && activeClassStudent(request.auth.uid, resource.data.classId));
+      allow create: if ownsClass(request.resource.data.classId)
+        && sessionId == request.resource.data.classId + '_' + request.resource.data.date
+        && request.resource.data.attendanceId == sessionId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.date is string
+        && request.resource.data.date.size() == 10
+        && request.resource.data.status in ['saving', 'complete']
+        && request.resource.data.savedAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.date == resource.data.date
+        && sessionId == request.resource.data.classId + '_' + request.resource.data.date
+        && request.resource.data.attendanceId == sessionId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.status in ['saving', 'complete']
+        && request.resource.data.savedAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    match /attendance/{recordId} {
+      allow read: if (isStudent() && resource.data.studentId == request.auth.uid)
+        || ownsClass(resource.data.classId);
+      allow create: if ownsClass(request.resource.data.classId)
+        && activeClassStudent(request.resource.data.studentId, request.resource.data.classId)
+        && request.resource.data.attendanceId == recordId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.markedBy == request.auth.uid
+        && request.resource.data.status in ['present', 'absent']
+        && request.resource.data.date is string
+        && request.resource.data.date.size() == 10
+        && request.resource.data.savedAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.date == resource.data.date
+        && activeClassStudent(request.resource.data.studentId, request.resource.data.classId)
+        && request.resource.data.attendanceId == recordId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.markedBy == request.auth.uid
+        && request.resource.data.status in ['present', 'absent']
+        && request.resource.data.date is string
+        && request.resource.data.date.size() == 10
+        && request.resource.data.savedAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    match /results/{resultId} {
+      allow get, list: if ownsClass(resource.data.classId)
+        || (isStudent()
+          && resource.data.status == 'published'
+          && activeClassStudent(request.auth.uid, resource.data.classId));
+      allow create: if ownsClass(request.resource.data.classId)
+        && request.resource.data.resultId == resultId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && request.resource.data.title is string
+        && request.resource.data.subject is string
+        && request.resource.data.totalMarks is number
+        && request.resource.data.totalMarks > 0
+        && request.resource.data.resultDate is string
+        && request.resource.data.studentCount is int
+        && request.resource.data.studentCount >= 0
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.resultId == resultId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.title is string
+        && request.resource.data.subject is string
+        && request.resource.data.totalMarks is number
+        && request.resource.data.totalMarks > 0
+        && request.resource.data.resultDate is string
+        && request.resource.data.studentCount is int
+        && request.resource.data.studentCount >= 0
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'subject', 'totalMarks', 'resultDate',
+                    'studentCount', 'status', 'updatedAt', 'publishedAt']);
+      allow delete: if false;
+
+      match /marks/{studentId} {
+        allow get: if ownsClass(
+            get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          )
+          || (isStudent()
+            && request.auth.uid == studentId
+            && activeClassStudent(
+              request.auth.uid,
+              get(/databases/$(database)/documents/results/$(resultId)).data.classId
+            )
+            && get(/databases/$(database)/documents/results/$(resultId)).data.status
+              == 'published');
+        allow list: if ownsClass(
+          get(/databases/$(database)/documents/results/$(resultId)).data.classId
+        );
+        allow create: if ownsClass(
+            get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          )
+          && get(/databases/$(database)/documents/results/$(resultId)).data.status == 'draft'
+          && get(/databases/$(database)/documents/results/$(resultId)).data.teacherId
+            == request.auth.uid
+          && studentId == request.resource.data.studentId
+          && activeClassStudent(
+            studentId,
+            get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          )
+          && request.resource.data.resultId == resultId
+          && request.resource.data.classId
+            == get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          && request.resource.data.teacherId == request.auth.uid
+          && request.resource.data.totalMarks
+            == get(/databases/$(database)/documents/results/$(resultId)).data.totalMarks
+          && request.resource.data.resultDate
+            == get(/databases/$(database)/documents/results/$(resultId)).data.resultDate
+          && request.resource.data.obtainedMarks is number
+          && request.resource.data.obtainedMarks >= 0
+          && request.resource.data.obtainedMarks <= request.resource.data.totalMarks
+          && request.resource.data.feedback is string
+          && request.resource.data.feedback.size() <= 2000
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+        allow update: if ownsClass(
+            get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          )
+          && get(/databases/$(database)/documents/results/$(resultId)).data.status == 'draft'
+          && get(/databases/$(database)/documents/results/$(resultId)).data.teacherId
+            == request.auth.uid
+          && request.resource.data.resultId == resource.data.resultId
+          && request.resource.data.classId == resource.data.classId
+          && request.resource.data.studentId == resource.data.studentId
+          && studentId == request.resource.data.studentId
+          && activeClassStudent(
+            studentId,
+            get(/databases/$(database)/documents/results/$(resultId)).data.classId
+          )
+          && request.resource.data.teacherId == request.auth.uid
+          && request.resource.data.totalMarks
+            == get(/databases/$(database)/documents/results/$(resultId)).data.totalMarks
+          && request.resource.data.resultDate
+            == get(/databases/$(database)/documents/results/$(resultId)).data.resultDate
+          && request.resource.data.obtainedMarks is number
+          && request.resource.data.obtainedMarks >= 0
+          && request.resource.data.obtainedMarks <= request.resource.data.totalMarks
+          && request.resource.data.feedback is string
+          && request.resource.data.feedback.size() <= 2000
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if false;
+      }
+    }
+
+    match /materials/{recordId} {
+      allow read: if canReadClassRecord(resource.data.classId);
+      allow create: if ownsClass(request.resource.data.classId)
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.materialId == recordId;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.teacherId == resource.data.teacherId;
+      allow delete: if ownsClass(resource.data.classId);
+    }
+
+    match /timetable/{recordId} {
+      allow read: if canReadClassRecord(resource.data.classId);
+      allow create: if ownsClass(request.resource.data.classId)
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.timetableId == recordId;
+      allow update: if ownsClass(resource.data.classId)
+        && request.resource.data.classId == resource.data.classId
+        && request.resource.data.teacherId == resource.data.teacherId;
+      allow delete: if ownsClass(resource.data.classId);
+    }
+
+  }
+}

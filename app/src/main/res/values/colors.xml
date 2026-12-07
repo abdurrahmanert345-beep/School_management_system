@@ -1,0 +1,37 @@
+<resources>
+    <color name="primary">#5B21B6</color>
+    <color name="primary_dark">#35136E</color>
+    <color name="secondary">#E6DDF7</color>
+    <color name="background">#F8F7FC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#201A31</color>
+    <color name="text_secondary">#6B647A</color>
+    <color name="accent_teal">#6D28D9</color>
+    <color name="accent_purple">#6D28D9</color>
+    <color name="accent_amber">#B45309</color>
+    <color name="accent_green">#15803D</color>
+    <color name="card_blue">#EFF6FF</color>
+    <color name="card_teal">#F3EFFB</color>
+    <color name="card_purple">#F3EEFC</color>
+    <color name="card_amber">#FFFBEB</color>
+    <color name="card_green">#F0FDF4</color>
+    <color name="card_rose">#FEF2F2</color>
+    <color name="results_purple">#5B21B6</color>
+    <color name="results_purple_light">#F1EBFC</color>
+    <color name="results_background">#F8F6FC</color>
+    <color name="results_table_header">#ECE5F8</color>
+    <color name="success">#16A34A</color>
+    <color name="warning">#D97706</color>
+    <color name="error">#DC2626</color>
+    <color name="dashboard_blue">#2257C7</color>
+    <color name="dashboard_blue_light">#E4F0FF</color>
+    <color name="dashboard_green">#16834A</color>
+    <color name="dashboard_green_light">#E0F5E7</color>
+    <color name="dashboard_teal">#0F766E</color>
+    <color name="dashboard_teal_light">#DDF4F1</color>
+    <color name="dashboard_pink">#BE185D</color>
+    <color name="dashboard_pink_light">#FCE7F3</color>
+    <color name="dashboard_orange">#8B3F1F</color>
+    <color name="dashboard_orange_light">#F9E8E1</color>
+    <color name="dashboard_card_border">#E5E7EB</color>
+</resources>

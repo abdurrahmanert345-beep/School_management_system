@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/results_background"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/results_header_gradient">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/createAssignmentToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:navigationIcon="@drawable/ic_back_circle"
+            android:title="Create Assignment"
+            app:titleCentered="true"
+            app:titleTextColor="@color/surface" />
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_school_cap"
+            app:tint="@color/results_purple" />
+    </FrameLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingStart="12dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:id="@+id/createAssignmentContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingBottom="4dp" />
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/postAssignmentButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/results_button_gradient"
+        android:text="Post Assignment"
+        android:textSize="16sp"
+        app:backgroundTint="@null"
+        app:cornerRadius="20dp"
+        app:icon="@drawable/ic_send"
+        app:iconGravity="textStart"
+        app:iconTint="@color/surface" />
+</LinearLayout>
